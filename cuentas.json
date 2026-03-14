@@ -1,0 +1,19 @@
+[
+  {
+    "rut": "11111111-1",
+    "nombre": "Juan Pérez",
+    "tieneCuentaRut": true,
+    "cuentasAhorro": [
+      "123456",
+      "654321"
+    ]
+  },
+  {
+    "rut": "22222222-2",
+    "nombre": "María López",
+    "tieneCuentaRut": false,
+    "cuentasAhorro": [
+      "987654"
+    ]
+  }
+]

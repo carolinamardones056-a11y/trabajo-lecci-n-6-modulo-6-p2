@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>BancoEstado - Plataforma Ejecutivos</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <h1>BancoEstado - Plataforma para Ejecutivos</h1>
+
+    <div class="seccion">
+        <h2>Consultas</h2>
+        <button onclick="listarTodos()">Listar TODOS los clientes</button>
+        <button onclick="listarConRut()">Listar clientes con Cuenta RUT</button>
+        <div id="resultado"></div>
+    </div>
+
+    <div class="seccion">
+        <h2>Agregar Cliente Nuevo</h2>
+        <div class="grid">
+            <div class="formulario">
+                <h3>Crear con Cuenta RUT</h3>
+                <input type="text" id="rut-nuevo-1" placeholder="Ej: 11222333-4">
+                <input type="text" id="nombre-nuevo-1" placeholder="Nombre completo">
+                <button onclick="agregarClienteRut()">Crear Cliente + RUT</button>
+            </div>
+            <div class="formulario">
+                <h3>Crear con Cuenta AHORRO</h3>
+                <input type="text" id="rut-nuevo-2" placeholder="Ej: 11222333-4">
+                <input type="text" id="nombre-nuevo-2" placeholder="Nombre completo">
+                <input type="text" id="cuenta-ahorro-2" placeholder="N° Cuenta de Ahorro">
+                <button onclick="agregarClienteAhorro()">Crear Cliente + AHORRO</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="seccion">
+        <h2>Agregar Cuentas a Cliente Existente</h2>
+        <div class="grid">
+            <div class="formulario">
+                <h3>Asignar Cuenta RUT</h3>
+                <input type="text" id="rut-existente-1" placeholder="RUT del cliente">
+                <button onclick="agregarRutExistente()">Asignar Cuenta RUT</button>
+            </div>
+            <div class="formulario">
+                <h3>Asignar Cuenta AHORRO</h3>
+                <input type="text" id="rut-existente-2" placeholder="RUT del cliente">
+                <input type="text" id="cuenta-ahorro-existente" placeholder="N° Cuenta de Ahorro Nueva">
+                <button onclick="agregarAhorroExistente()">Asignar Cuenta AHORRO</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="seccion">
+        <h2>Eliminar Clientes y Cuentas</h2>
+        <div class="grid">
+            <div class="formulario">
+                <h3>Eliminar Cliente Completo</h3>
+                <input type="text" id="rut-eliminar-1" placeholder="RUT del cliente a eliminar">
+                <button onclick="eliminarClienteCompleto()" style="background-color: #c0392b;">Eliminar Cliente</button>
+            </div>
+            <div class="formulario">
+                <h3>Eliminar Cuenta RUT de Cliente</h3>
+                <input type="text" id="rut-eliminar-2" placeholder="RUT del cliente">
+                <button onclick="eliminarCuentaRut()" style="background-color: #e67e22;">Eliminar Cuenta RUT</button>
+            </div>
+            <div class="formulario">
+                <h3>Eliminar Cuenta AHORRO de Cliente</h3>
+                <input type="text" id="rut-eliminar-3" placeholder="RUT del cliente">
+                <input type="text" id="cuenta-eliminar-3" placeholder="N° de Cuenta AHORRO a eliminar">
+                <button onclick="eliminarCuentaAhorro()" style="background-color: #e67e22;">Eliminar Cuenta AHORRO</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function dibujarTabla(clientes) {
+            if (clientes.length === 0) {
+                document.getElementById('resultado').innerHTML = "<p>No hay clientes para mostrar.</p>";
+                return;
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>RUT</th>
+                            <th>Nombre</th>
+                            <th>Tiene Cuenta RUT</th>
+                            <th>Cuentas de Ahorro</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            for (let c of clientes) {
+                html += `
+                    <tr>
+                        <td>${c.rut}</td>
+                        <td>${c.nombre}</td>
+                        <td>${c.tieneCuentaRut ? "Sí" : "No"}</td>
+                        <td>${c.cuentasAhorro.length > 0 ? c.cuentasAhorro.join(", ") : "Ninguna"}</td>
+                    </tr>
+                `;
+            }
+
+            html += `</tbody></table>`;
+            document.getElementById('resultado').innerHTML = html;
+        }
+
+        async function listarTodos() {
+            const res = await fetch('/clientes');
+            const data = await res.json();
+            dibujarTabla(data);
+        }
+
+        async function listarConRut() {
+            const res = await fetch('/clientes/con-rut');
+            const data = await res.json();
+            dibujarTabla(data);
+        }
+
+        async function hacerPeticion(url, method, bodyObj) {
+            const opciones = { method: method };
+            if (bodyObj) {
+                opciones.headers = { 'Content-Type': 'application/json' };
+                opciones.body = JSON.stringify(bodyObj);
+            }
+            
+            const res = await fetch(url, opciones);
+            const mensaje = await res.text();
+            alert(mensaje);
+            listarTodos();
+        }
+
+        function agregarClienteRut() {
+            const rut = document.getElementById('rut-nuevo-1').value;
+            const nombre = document.getElementById('nombre-nuevo-1').value;
+            if (!rut) return alert("Ingrese RUT");
+            hacerPeticion('/clientes/nuevo-rut', 'POST', { rut, nombre });
+        }
+
+        function agregarClienteAhorro() {
+            const rut = document.getElementById('rut-nuevo-2').value;
+            const nombre = document.getElementById('nombre-nuevo-2').value;
+            const cuentaAhorro = document.getElementById('cuenta-ahorro-2').value;
+            if (!rut || !cuentaAhorro) return alert("Ingrese RUT y Cuenta Ahorro");
+            hacerPeticion('/clientes/nuevo-ahorro', 'POST', { rut, nombre, cuentaAhorro });
+        }
+
+        function agregarRutExistente() {
+            const rut = document.getElementById('rut-existente-1').value;
+            if (!rut) return alert("Ingrese RUT");
+            hacerPeticion('/clientes/agregar-rut', 'PUT', { rut });
+        }
+
+        function agregarAhorroExistente() {
+            const rut = document.getElementById('rut-existente-2').value;
+            const cuentaAhorro = document.getElementById('cuenta-ahorro-existente').value;
+            if (!rut || !cuentaAhorro) return alert("Ingrese RUT y Cuenta Ahorro");
+            hacerPeticion('/clientes/agregar-ahorro', 'PUT', { rut, cuentaAhorro });
+        }
+
+        function eliminarClienteCompleto() {
+            const rut = document.getElementById('rut-eliminar-1').value;
+            if (!rut) return alert("Ingrese RUT");
+            hacerPeticion('/clientes/' + rut, 'DELETE');
+        }
+
+        function eliminarCuentaRut() {
+            const rut = document.getElementById('rut-eliminar-2').value;
+            if (!rut) return alert("Ingrese RUT");
+            hacerPeticion('/clientes/' + rut + '/rut', 'DELETE');
+        }
+
+        function eliminarCuentaAhorro() {
+            const rut = document.getElementById('rut-eliminar-3').value;
+            const cuentaAhorro = document.getElementById('cuenta-eliminar-3').value;
+            if (!rut || !cuentaAhorro) return alert("Ingrese RUT y Cuenta Ahorro");
+            hacerPeticion('/clientes/' + rut + '/ahorro/' + cuentaAhorro, 'DELETE');
+        }
+
+        listarTodos();
+    </script>
+</body>
+</html>
